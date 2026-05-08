@@ -1,0 +1,205 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Custom Order — Zwei</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/app.js"></script>
+</head>
+<body>
+
+  <div class="custom-layout" id="custom-root">
+
+    <!-- LEFT — FORM -->
+    <div class="custom-form-wrap">
+      <div class="custom-form">
+
+        <!-- Fit -->
+        <div>
+          <h2 class="custom-section-title" data-i18n="custom.fit_label"></h2>
+          <div class="size-pills" id="fit-pills">
+            <button class="size-pill fit-pill" data-fit="oversized"><span data-i18n="categories.oversized"></span></button>
+            <button class="size-pill fit-pill" data-fit="box_fit"  ><span data-i18n="categories.box_fit"></span></button>
+            <button class="size-pill fit-pill" data-fit="regular"  ><span data-i18n="categories.regular"></span></button>
+          </div>
+        </div>
+
+        <!-- Size -->
+        <div>
+          <h2 class="custom-section-title" data-i18n="custom.size_label"></h2>
+          <div class="size-pills" id="size-pills-custom">
+            <button class="size-pill custom-size-pill" data-size="S" >S</button>
+            <button class="size-pill custom-size-pill" data-size="M" >M</button>
+            <button class="size-pill custom-size-pill" data-size="L" >L</button>
+            <button class="size-pill custom-size-pill" data-size="XL">XL</button>
+            <button class="size-pill custom-size-pill" data-size="XXL">XXL</button>
+          </div>
+        </div>
+
+        <!-- Print instructions -->
+        <div class="form-group">
+          <label class="form-label" data-i18n="custom.print_label"></label>
+          <textarea id="c-print" class="form-textarea" rows="5"
+            placeholder="Describe your custom print or embroidery — text, placement, color, style..."></textarea>
+        </div>
+
+        <div class="divider"></div>
+
+        <!-- Delivery details -->
+        <div>
+          <h2 class="custom-section-title" data-i18n="custom.details_title"></h2>
+          <div class="custom-form-grid">
+            <div class="form-group full">
+              <label class="form-label" data-i18n="custom.name"></label>
+              <input id="c-name"    class="form-input" type="text" autocomplete="name"           placeholder="">
+            </div>
+            <div class="form-group full">
+              <label class="form-label" data-i18n="custom.phone"></label>
+              <input id="c-phone"   class="form-input" type="tel"  autocomplete="tel"            placeholder="">
+            </div>
+            <div class="form-group full">
+              <label class="form-label" data-i18n="custom.address"></label>
+              <input id="c-address" class="form-input" type="text" autocomplete="street-address" placeholder="">
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="custom.city"></label>
+              <input id="c-city"    class="form-input" type="text" autocomplete="address-level2" placeholder="">
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="custom.governorate"></label>
+              <select id="c-gov" class="form-select gov-select"></select>
+            </div>
+          </div>
+        </div>
+
+        <button id="custom-submit-btn" class="btn btn-primary btn-full btn-lg">
+          <span data-i18n="custom.submit"></span>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- RIGHT — SIDEBAR -->
+    <div class="custom-sidebar">
+      <div class="custom-sidebar__inner">
+        <div class="custom-sidebar__title" data-i18n="custom.title"></div>
+        <p class="custom-sidebar__desc" data-i18n="custom.desc"></p>
+        <div class="custom-sidebar__price-note" data-i18n="custom.price_note"></div>
+
+        <div style="margin-top:24px;border-top:1px solid rgba(240,237,230,.08);padding-top:20px;">
+          <div style="font-family:var(--font-mono);font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(240,237,230,.2);margin-bottom:10px;">FITS</div>
+          <div style="font-family:var(--font-condensed);font-size:.88rem;color:rgba(240,237,230,.4);margin-bottom:5px;">— Oversized</div>
+          <div style="font-family:var(--font-condensed);font-size:.88rem;color:rgba(240,237,230,.4);margin-bottom:5px;">— Box Fit</div>
+          <div style="font-family:var(--font-condensed);font-size:.88rem;color:rgba(240,237,230,.4);margin-bottom:5px;">— Regular</div>
+        </div>
+
+        <div style="margin-top:20px;border-top:1px solid rgba(240,237,230,.08);padding-top:20px;">
+          <div style="font-family:var(--font-mono);font-size:.58rem;letter-spacing:.2em;text-transform:uppercase;color:rgba(240,237,230,.2);margin-bottom:10px;">SIZES</div>
+          <div style="display:flex;flex-wrap:wrap;gap:6px;">
+            <span style="font-family:var(--font-mono);font-size:.7rem;letter-spacing:.12em;background:rgba(240,237,230,.06);border:1px solid rgba(240,237,230,.1);color:rgba(240,237,230,.4);padding:4px 10px;clip-path:var(--clip-badge);">S</span>
+            <span style="font-family:var(--font-mono);font-size:.7rem;letter-spacing:.12em;background:rgba(240,237,230,.06);border:1px solid rgba(240,237,230,.1);color:rgba(240,237,230,.4);padding:4px 10px;clip-path:var(--clip-badge);">M</span>
+            <span style="font-family:var(--font-mono);font-size:.7rem;letter-spacing:.12em;background:rgba(240,237,230,.06);border:1px solid rgba(240,237,230,.1);color:rgba(240,237,230,.4);padding:4px 10px;clip-path:var(--clip-badge);">L</span>
+            <span style="font-family:var(--font-mono);font-size:.7rem;letter-spacing:.12em;background:rgba(240,237,230,.06);border:1px solid rgba(240,237,230,.1);color:rgba(240,237,230,.4);padding:4px 10px;clip-path:var(--clip-badge);">XL</span>
+            <span style="font-family:var(--font-mono);font-size:.7rem;letter-spacing:.12em;background:rgba(240,237,230,.06);border:1px solid rgba(240,237,230,.1);color:rgba(240,237,230,.4);padding:4px 10px;clip-path:var(--clip-badge);">XXL</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      buildGovSelect(document.getElementById('c-gov'));
+      applyLang();
+
+      let selectedFit  = null;
+      let selectedSize = null;
+
+      // Fit selection
+      document.querySelectorAll('.fit-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          document.querySelectorAll('.fit-pill').forEach(p => p.classList.remove('selected'));
+          pill.classList.add('selected');
+          selectedFit = pill.dataset.fit;
+        });
+      });
+
+      // Size selection
+      document.querySelectorAll('.custom-size-pill').forEach(pill => {
+        pill.addEventListener('click', () => {
+          document.querySelectorAll('.custom-size-pill').forEach(p => p.classList.remove('selected'));
+          pill.classList.add('selected');
+          selectedSize = pill.dataset.size;
+        });
+      });
+
+      // Submit
+      document.getElementById('custom-submit-btn').addEventListener('click', async () => {
+        const name    = document.getElementById('c-name').value.trim();
+        const phone   = document.getElementById('c-phone').value.trim();
+        const address = document.getElementById('c-address').value.trim();
+        const city    = document.getElementById('c-city').value.trim();
+        const gov     = document.getElementById('c-gov').value;
+        const print   = document.getElementById('c-print').value.trim();
+
+        if (!selectedFit || !selectedSize || !print || !name || !phone || !address || !city || !gov) {
+          showToast(t('errors.fill_all'));
+          return;
+        }
+
+        const btn = document.getElementById('custom-submit-btn');
+        btn.disabled = true;
+        btn.querySelector('[data-i18n]').textContent = t('custom.processing');
+
+        const payload = {
+          type:              'custom',
+          orderId:           genOrderId(),
+          name, phone, address, city,
+          governorate:       CONFIG.DELIVERY[gov]?.label_en || gov,
+          fit:               selectedFit,
+          size:              selectedSize,
+          printInstructions: print,
+          deliveryFee:       CONFIG.DELIVERY[gov]?.fee || 0,
+          timestamp:         new Date().toISOString(),
+          lang:              getLang(),
+        };
+
+        try {
+          const res = await API.submitCustomOrder(payload);
+          if (res.success !== false) {
+            document.getElementById('custom-root').innerHTML = `
+              <div style="grid-column:1/-1;display:flex;align-items:center;justify-content:center;min-height:calc(100svh - var(--nav-h));">
+                <div class="thanks-card anim-scale-in" style="max-width:460px;text-align:center;">
+                  <div class="thanks-icon">
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+                    </svg>
+                  </div>
+                  <h1 class="thanks-title" data-i18n="custom.success_title"></h1>
+                  <p class="thanks-msg" data-i18n="custom.success_msg"></p>
+                  <a href="shop.html" class="btn btn-primary btn-full" style="margin-top:16px;" data-i18n="thanks.back"></a>
+                </div>
+              </div>`;
+            applyLang();
+          } else {
+            throw new Error('Failed');
+          }
+        } catch(e) {
+          showToast(t('errors.network'));
+          btn.disabled = false;
+          btn.querySelector('[data-i18n]').textContent = t('custom.submit');
+        }
+      });
+    });
+  </script>
+
+</body>
+</html>

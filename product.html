@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Product — Zwei</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/app.js"></script>
+</head>
+<body>
+  <main id="product-root"></main>
+
+  <script>
+  document.addEventListener('DOMContentLoaded', async () => {
+    const root = document.getElementById('product-root');
+    const id   = new URLSearchParams(location.search).get('id');
+
+    root.innerHTML = `
+      <div class="product-full">
+        <div class="product-img-panel">
+          <div class="product-img-panel__main">
+            <div class="skeleton" style="width:100%;height:100%;min-height:400px;"></div>
+          </div>
+        </div>
+        <div class="product-info-panel">
+          <div class="product-info-panel__top">
+            <div style="display:flex;flex-direction:column;gap:12px;padding:28px 32px;">
+              <div class="skeleton" style="height:10px;width:40%;"></div>
+              <div class="skeleton" style="height:50px;width:85%;"></div>
+              <div class="skeleton" style="height:28px;width:26%;"></div>
+            </div>
+          </div>
+          <div class="product-info-panel__body">
+            <div class="skeleton" style="height:60px;width:100%;"></div>
+            <div class="skeleton" style="height:48px;width:100%;"></div>
+            <div class="skeleton" style="height:52px;width:100%;"></div>
+          </div>
+        </div>
+      </div>`;
+
+    const products = await API.getProducts();
+    const p = products.find(x => x.id === id);
+
+    if (!p) {
+      root.innerHTML = `
+        <div class="empty-state" style="min-height:calc(100svh - var(--nav-h));">
+          <div class="empty-state__title">${t('product.not_found')}</div>
+          <a href="shop.html" class="btn btn-ghost" style="margin-top:16px;">${t('cart.continue')}</a>
+        </div>`;
+      applyLang(); return;
+    }
+
+    document.title = p.name + ' — Zwei';
+    const isTshirt  = p.category === 'tshirts';
+    // Normalise color images (sheet returns comma-string, demo uses array)
+    p.colors = normaliseColorImages(p.colors || []);
+    const hasColors = p.colors.length > 0;
+    const allSizes  = CONFIG.SIZES;
+
+    // State
+    let selectedColor = hasColors ? p.colors[0].name : null;
+    let selectedSize  = null;
+    let qty           = 1;
+
+    // Get images for current color
+    function currentImages() {
+      return getProductImages(p, selectedColor);
+    }
+
+    // Build the full page
+    function buildPage() {
+      const imgs  = currentImages();
+      const stock = p.stock || {};
+
+      const subLabel = {
+        oversized:t('categories.oversized'), box_fit:t('categories.box_fit'),
+        regular:t('categories.regular'), wide_leg:t('categories.wide_leg'),
+        shorts:t('categories.shorts')
+      }[p.sub] || (p.sub||'');
+
+      const totalSk = totalStock(p);
+      const oos     = totalSk <= 0;
+
+      root.innerHTML = `
+        <div class="product-full anim-fade-in">
+
+          <!-- LEFT: IMAGE PANEL -->
+          <div class="product-img-panel">
+            <div class="product-img-panel__main">
+              <img id="main-img" src="${imgs[0]||''}" alt="${p.name}">
+              <div class="product-img-panel__hud-tr"></div>
+              <div class="product-img-panel__id">#${p.id.toString().toUpperCase()} · ${subLabel}</div>
+            </div>
+            ${imgs.length > 1 ? `
+            <div class="product-img-panel__thumbs" id="thumbs-rail">
+              ${imgs.map((img,i) => `
+                <div class="product-img-panel__thumb ${i===0?'active':''}" data-img="${img}">
+                  <img src="${img}" alt="${p.name} view ${i+1}" loading="lazy">
+                </div>`).join('')}
+            </div>` : `<div class="product-img-panel__thumbs" id="thumbs-rail"></div>`}
+          </div>
+
+          <!-- RIGHT: INFO PANEL -->
+          <div class="product-info-panel">
+            <div class="product-info-panel__top">
+              <div class="product-info__breadcrumb">
+                <a href="shop.html">${t('nav.shop')}</a>
+                <span>›</span>
+                <a href="shop.html?cat=${p.category}">${t('categories.'+p.category)}</a>
+                <span>›</span>
+                <span>${subLabel}</span>
+              </div>
+              <h1 class="product-info__name">${p.name}</h1>
+              <div class="product-info__price-row">
+                <div class="product-info__price">
+                  ${p.price.toLocaleString('en-EG')}<span class="currency"> ${t('misc.egp')}</span>
+                </div>
+                <div class="product-info__stock ${oos?'product-info__stock--out':'product-info__stock--in'}">
+                  ${oos ? t('shop.out_of_stock') : t('shop.in_stock')}
+                </div>
+              </div>
+            </div>
+
+            <div class="product-info-panel__body">
+
+              <!-- COLOR SELECTOR -->
+              ${hasColors ? `
+              <div class="product-color-section">
+                <div class="product-color-header">
+                  <span class="product-info__section-label">COLOR</span>
+                  <span class="product-color-name" id="color-name">${selectedColor}</span>
+                </div>
+                <div class="color-swatches" id="color-swatches">
+                  ${p.colors.map(c => `
+                    <button class="color-swatch ${c.name===selectedColor?'active':''}"
+                      data-color="${c.name}"
+                      style="--swatch:${c.hex};"
+                      title="${c.name}"
+                      aria-label="${c.name}">
+                    </button>`).join('')}
+                </div>
+              </div>` : ''}
+
+              <!-- SIZE SELECTOR -->
+              <div class="product-size-section">
+                <div class="product-size-header">
+                  <span class="product-info__section-label" data-i18n="product.size"></span>
+                  <span class="product-size-hint" id="size-stock-hint"></span>
+                </div>
+                <div class="size-pills" id="size-pills">
+                  ${allSizes.map(sz => {
+                    const qty = getSizeStock(p, sz);
+                    const oos = qty <= 0;
+                    const low = !oos && qty <= 3;
+                    return `
+                      <button class="size-pill${oos?' size-pill--oos':''}" data-size="${sz}" ${oos?'disabled':''}>
+                        <span>${sz}</span>
+                        ${low?`<span class="size-pill__low">LOW</span>`:''}
+                      </button>`;
+                  }).join('')}
+                </div>
+              </div>
+
+              <!-- QTY + ATC -->
+              <div class="product-atc-section">
+                <div class="qty-control">
+                  <button class="qty-btn" id="qty-dec">−</button>
+                  <span class="qty-display" id="qty-val">1</span>
+                  <button class="qty-btn" id="qty-inc">+</button>
+                </div>
+                <button id="atc-btn" class="btn btn-primary btn-atc" ${oos?'disabled':''}>
+                  ${oos ? t('product.out_of_stock') : t('product.add_to_cart')}
+                </button>
+              </div>
+
+              <!-- CUSTOM NOTE -->
+              ${isTshirt ? `
+              <div class="custom-note">
+                <span data-i18n="product.custom_note"></span>
+                <a href="custom.html" data-i18n="product.custom_link"></a>
+              </div>` : ''}
+
+              <!-- ACCORDION -->
+              <div class="accordion">
+                <div class="accordion-item">
+                  <button class="accordion-trigger">
+                    <span data-i18n="product.description"></span>
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="12" height="12">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                  </button>
+                  <div class="accordion-body">
+                    <div class="accordion-body-inner">${p.description||'—'}</div>
+                  </div>
+                </div>
+                <div class="accordion-item">
+                  <button class="accordion-trigger">
+                    <span data-i18n="product.material"></span>
+                    <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" width="12" height="12">
+                      <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/>
+                    </svg>
+                  </button>
+                  <div class="accordion-body">
+                    <div class="accordion-body-inner">${p.material||'—'}</div>
+                  </div>
+                </div>
+              </div>
+
+            </div>
+          </div>
+        </div>`;
+
+      applyLang();
+      bindEvents();
+    }
+
+    // Swap images when color changes (no full re-render)
+    function updateImagesForColor() {
+      const imgs   = currentImages();
+      const mainEl = document.getElementById('main-img');
+      const rail   = document.getElementById('thumbs-rail');
+      if (!mainEl) return;
+
+      mainEl.style.opacity = '0';
+      setTimeout(() => {
+        mainEl.src = imgs[0] || '';
+        mainEl.style.opacity = '1';
+      }, 140);
+
+      if (rail) {
+        rail.innerHTML = imgs.map((img,i) => `
+          <div class="product-img-panel__thumb ${i===0?'active':''}" data-img="${img}">
+            <img src="${img}" alt="${p.name}" loading="lazy">
+          </div>`).join('');
+        // Rebind thumb clicks
+        rail.querySelectorAll('.product-img-panel__thumb').forEach(th => {
+          th.addEventListener('click', () => {
+            rail.querySelectorAll('.product-img-panel__thumb').forEach(t2 => t2.classList.remove('active'));
+            th.classList.add('active');
+            const mi = document.getElementById('main-img');
+            mi.style.opacity = '0';
+            setTimeout(() => { mi.src = th.dataset.img; mi.style.opacity = '1'; }, 140);
+          });
+        });
+      }
+    }
+
+    function bindEvents() {
+      // Thumb clicks
+      document.querySelectorAll('.product-img-panel__thumb').forEach(th => {
+        th.addEventListener('click', () => {
+          document.querySelectorAll('.product-img-panel__thumb').forEach(t2 => t2.classList.remove('active'));
+          th.classList.add('active');
+          const mi = document.getElementById('main-img');
+          mi.style.opacity = '0';
+          setTimeout(() => { mi.src = th.dataset.img; mi.style.opacity = '1'; }, 140);
+        });
+      });
+
+      // Color swatches
+      document.querySelectorAll('.color-swatch').forEach(sw => {
+        sw.addEventListener('click', () => {
+          document.querySelectorAll('.color-swatch').forEach(s => s.classList.remove('active'));
+          sw.classList.add('active');
+          selectedColor = sw.dataset.color;
+          document.getElementById('color-name').textContent = selectedColor;
+          updateImagesForColor();
+          // Reset size selection when color changes (optional UX choice)
+          selectedSize = null;
+          document.querySelectorAll('#size-pills .size-pill').forEach(pp => pp.classList.remove('selected'));
+        });
+      });
+
+      // Size pills
+      document.querySelectorAll('#size-pills .size-pill:not([disabled])').forEach(pill => {
+        pill.addEventListener('click', () => {
+          document.querySelectorAll('#size-pills .size-pill').forEach(pp => pp.classList.remove('selected'));
+          pill.classList.add('selected');
+          selectedSize = pill.dataset.size;
+          const remaining = getSizeStock(p, selectedSize);
+          const hint      = document.getElementById('size-stock-hint');
+          if (remaining <= 5 && remaining > 0) {
+            hint.textContent = remaining + ' left';
+            hint.className   = 'product-size-hint product-size-hint--low';
+          } else {
+            hint.textContent = '';
+            hint.className   = 'product-size-hint';
+          }
+          // Cap qty
+          if (qty > remaining) { qty = remaining; document.getElementById('qty-val').textContent = qty; }
+        });
+      });
+
+      // Qty
+      document.getElementById('qty-dec').addEventListener('click', () => {
+        if (qty > 1) { qty--; document.getElementById('qty-val').textContent = qty; }
+      });
+      document.getElementById('qty-inc').addEventListener('click', () => {
+        const maxQ = selectedSize ? Math.min(getSizeStock(p, selectedSize), 10) : 10;
+        if (qty < maxQ) { qty++; document.getElementById('qty-val').textContent = qty; }
+      });
+
+      // Add to cart
+      document.getElementById('atc-btn')?.addEventListener('click', () => {
+        if (!selectedSize) { showToast(t('errors.select_size')); return; }
+        if (hasColors && !selectedColor) { showToast('Please select a color.'); return; }
+        if (!isSizeInStock(p, selectedSize)) { showToast(t('shop.out_of_stock')); return; }
+        Cart.add(p, selectedSize, qty, selectedColor);
+        showToast(t('product.added'));
+        document.querySelectorAll('.cart-badge').forEach(b => {
+          b.classList.add('bump');
+          setTimeout(() => b.classList.remove('bump'), 300);
+        });
+      });
+
+      // Accordion
+      document.querySelectorAll('.accordion-trigger').forEach(trigger => {
+        trigger.addEventListener('click', () => {
+          const item = trigger.closest('.accordion-item');
+          const body = item.querySelector('.accordion-body');
+          const open = item.classList.toggle('open');
+          body.style.maxHeight = open ? body.scrollHeight + 'px' : '0';
+        });
+      });
+    }
+
+    buildPage();
+  });
+  </script>
+</body>
+</html>

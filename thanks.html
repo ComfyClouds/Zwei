@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Order Confirmed — Zwei</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/app.js"></script>
+</head>
+<body>
+  <main class="container">
+    <div class="thanks-wrap">
+      <div class="thanks-card anim-scale-in" id="thanks-card"></div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const card  = document.getElementById('thanks-card');
+      const order = (() => { try { return JSON.parse(localStorage.getItem('zwei_last_order')); } catch { return null; } })();
+      const orderId = order?.orderId || 'ZWEI-' + Date.now().toString(36).toUpperCase();
+      const items   = order?.items || [];
+
+      card.innerHTML = `
+        <div class="thanks-icon">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/>
+          </svg>
+        </div>
+        <h1 class="thanks-title" data-i18n="thanks.title"></h1>
+        <p class="thanks-msg"    data-i18n="thanks.message"></p>
+        <div class="thanks-order-id">
+          <span data-i18n="thanks.order_id"></span>
+          <span class="id-val">${orderId}</span>
+        </div>
+        ${items.length ? `
+        <div class="thanks-summary">
+          <div class="thanks-summary-title" data-i18n="thanks.summary"></div>
+          ${items.map(item=>`
+            <div class="checkout-summary__item">
+              <div class="checkout-summary__item-img">
+                <img src="${item.image||''}" alt="${item.name}" loading="lazy">
+              </div>
+              <div style="flex:1;">
+                <div class="checkout-summary__item-name">${item.name}</div>
+                <div class="checkout-summary__item-meta">${item.size} · ×${item.qty}</div>
+              </div>
+              <div class="checkout-summary__item-price">${(item.price*item.qty).toLocaleString('en-EG')} EGP</div>
+            </div>`).join('')}
+          <div style="border-top:1px solid var(--border-inv);margin-top:10px;padding-top:10px;display:flex;justify-content:space-between;">
+            <span style="font-family:var(--font-mono);font-size:.7rem;letter-spacing:.1em;color:var(--text-inv-muted);">TOTAL</span>
+            <span style="font-family:var(--font-mono);font-size:.82rem;color:var(--text-inv);">${(order?.total||0).toLocaleString('en-EG')} EGP</span>
+          </div>
+        </div>` : ''}
+        <a href="shop.html" class="btn btn-primary btn-full" style="margin-top:8px;" data-i18n="thanks.back"></a>`;
+
+      applyLang();
+    });
+  </script>
+</body>
+</html>

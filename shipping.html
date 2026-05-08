@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shipping Policy — Zwei</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/app.js"></script>
+</head>
+<body>
+  <main class="container legal-wrap">
+    <div class="legal-content anim-fade-up">
+      <a href="shop.html" class="legal-back" data-i18n="legal.back"></a>
+      <h1 class="legal-title">Delivery &amp; Shipping</h1>
+      <div class="legal-body">
+
+        <table class="shipping-table">
+          <thead>
+            <tr>
+              <th>Governorate / Area</th>
+              <th>Estimated Time</th>
+              <th>Fee</th>
+            </tr>
+          </thead>
+          <tbody id="shipping-tbody">
+            <!-- Injected by JS from CONFIG.DELIVERY -->
+          </tbody>
+        </table>
+
+        <p><strong>Note:</strong> During Pre-Orders phase the estimated time is 10–15 Business Days for any delivery point.</p>
+        <p><strong>Note:</strong> For Metro delivery, the courier will meet you at the requested station platform or ticket gate.</p>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      const tbody = document.getElementById('shipping-tbody');
+      const lang  = getLang();
+      for (const [key, g] of Object.entries(CONFIG.DELIVERY)) {
+        const label = lang === 'ar' ? g.label_ar : lang === 'de' ? g.label_de : g.label_en;
+        tbody.insertAdjacentHTML('beforeend', `
+          <tr>
+            <td>${label}</td>
+            <td>${g.days} business days</td>
+            <td class="fee">${g.fee} EGP</td>
+          </tr>`);
+      }
+      applyLang();
+    });
+  </script>
+</body>
+</html>

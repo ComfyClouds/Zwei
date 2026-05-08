@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Cart — Zwei</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/app.js"></script>
+</head>
+<body>
+<div id="cart-root"></div>
+
+<script>
+function renderCart() {
+  const root  = document.getElementById('cart-root');
+  const items = Cart.get();
+
+  if (!items.length) {
+    root.innerHTML = `
+      <div class="empty-state" style="min-height:calc(100svh - var(--nav-h));">
+        <svg class="empty-state__icon" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.2">
+          <path stroke-linecap="round" stroke-linejoin="round"
+            d="M6 2L3 6v14a2 2 0 002 2h14a2 2 0 002-2V6l-3-4zM3 6h18M16 10a4 4 0 01-8 0"/>
+        </svg>
+        <div class="empty-state__title" data-i18n="cart.empty"></div>
+        <a href="shop.html" class="btn btn-primary" style="margin-top:16px;" data-i18n="cart.continue"></a>
+      </div>`;
+    applyLang(); return;
+  }
+
+  const subtotal = Cart.subtotal();
+
+  root.innerHTML = `
+    <div class="cart-layout">
+
+      <!-- ITEMS -->
+      <div class="cart-items">
+        ${items.map(item => `
+          <div class="cart-item">
+            <div class="cart-item__img">
+              <img src="${item.image||''}" alt="${item.name}" loading="lazy">
+            </div>
+            <div class="cart-item__info">
+              <div class="cart-item__name">${item.name}</div>
+              <div class="cart-item__meta">
+                ${item.color
+                  ? `<span class="cart-item__color-dot" style="background:"></span>${item.color} · `
+                  : ''}
+                ${t('cart.size')}: ${item.size}
+              </div>
+              <div class="cart-item__actions">
+                <div class="qty-control">
+                  <button class="qty-btn" data-action="dec"
+                    data-id="${item.id}" data-size="${item.size}"
+                    data-color="${item.color||''}">−</button>
+                  <span class="qty-display">${item.qty}</span>
+                  <button class="qty-btn" data-action="inc"
+                    data-id="${item.id}" data-size="${item.size}"
+                    data-color="${item.color||''}">+</button>
+                </div>
+                <button class="cart-item__remove"
+                  data-id="${item.id}" data-size="${item.size}"
+                  data-color="${item.color||''}"
+                  data-i18n="cart.remove"></button>
+              </div>
+            </div>
+            <div class="cart-item__price">
+              ${(item.price*item.qty).toLocaleString('en-EG')}
+              <span style="font-size:.68rem;opacity:.4;"> ${t('misc.egp')}</span>
+            </div>
+          </div>`).join('')}
+      </div>
+
+      <!-- SUMMARY -->
+      <div class="cart-summary">
+        <div class="cart-summary__title" data-i18n="cart.title"></div>
+        <div class="cart-summary__row">
+          <span data-i18n="cart.subtotal"></span>
+          <span>${subtotal.toLocaleString('en-EG')} ${t('misc.egp')}</span>
+        </div>
+        <div class="cart-summary__row" style="font-size:.65rem;opacity:.5;">
+          <span data-i18n="checkout.delivery_fee"></span>
+          <span data-i18n="checkout.select_gov"></span>
+        </div>
+        <div class="divider"></div>
+        <p class="cart-summary__note" data-i18n="checkout.cod_note"></p>
+        <a href="checkout.html" class="btn btn-primary btn-full btn-lg"
+          style="margin-top:16px;" data-i18n="cart.checkout"></a>
+        <a href="shop.html" class="btn btn-ghost btn-full"
+          style="margin-top:10px;" data-i18n="cart.continue"></a>
+      </div>
+
+    </div>`;
+
+  applyLang();
+
+  // Qty buttons
+  document.querySelectorAll('.qty-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const { id, size, color } = btn.dataset;
+      const item = Cart.get().find(i => i.id===id && i.size===size && (i.color||'')===(color||''));
+      if (!item) return;
+      Cart.updateQty(id, size, color||null,
+        btn.dataset.action==='inc' ? item.qty+1 : item.qty-1);
+      renderCart();
+    });
+  });
+
+  // Remove buttons
+  document.querySelectorAll('.cart-item__remove').forEach(btn => {
+    btn.addEventListener('click', () => {
+      Cart.remove(btn.dataset.id, btn.dataset.size, btn.dataset.color||null);
+      renderCart();
+    });
+  });
+}
+
+document.addEventListener('DOMContentLoaded', renderCart);
+</script>
+</body>
+</html>

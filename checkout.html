@@ -1,0 +1,285 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr" data-lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Checkout — Zwei</title>
+  <link rel="icon" type="image/png" href="assets/logo.png">
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/components.css">
+  <link rel="stylesheet" href="css/pages.css">
+  <script src="js/config.js"></script>
+  <script src="js/i18n.js"></script>
+  <script src="js/layout.js"></script>
+  <script src="js/app.js"></script>
+</head>
+<body>
+<div id="checkout-root"></div>
+
+<script>
+document.addEventListener('DOMContentLoaded', () => {
+  const root  = document.getElementById('checkout-root');
+  const items = Cart.get();
+  if (!items.length) { location.href = 'cart.html'; return; }
+
+  const subtotal = Cart.subtotal();
+  let deliveryFee    = 0;
+  let discountAmount = 0;
+  let freeDelivery   = false;
+  let promoValidating = false;
+
+  // Restore any previously applied promo
+  const storedPromo = Promo.get();
+
+  root.innerHTML = `
+    <div class="checkout-layout">
+
+      <!-- FORM -->
+      <div class="checkout-form-wrap">
+        <h1 class="checkout-title" data-i18n="checkout.title"></h1>
+
+        <div class="checkout-section">
+          <h2 class="checkout-section-title" data-i18n="checkout.details"></h2>
+          <div class="checkout-form-grid">
+            <div class="form-group full">
+              <label class="form-label" data-i18n="checkout.name"></label>
+              <input id="f-name"    class="form-input" type="text"  autocomplete="name"           placeholder="">
+            </div>
+            <div class="form-group full">
+              <label class="form-label" data-i18n="checkout.phone"></label>
+              <input id="f-phone"   class="form-input" type="tel"   autocomplete="tel"            placeholder="">
+            </div>
+            <div class="form-group full">
+              <label class="form-label" data-i18n="checkout.address"></label>
+              <input id="f-address" class="form-input" type="text"  autocomplete="street-address" placeholder="">
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="checkout.city"></label>
+              <input id="f-city"    class="form-input" type="text"  autocomplete="address-level2" placeholder="">
+            </div>
+            <div class="form-group">
+              <label class="form-label" data-i18n="checkout.governorate"></label>
+              <select id="f-gov" class="form-select gov-select"></select>
+            </div>
+          </div>
+        </div>
+
+        <!-- PROMO CODE -->
+        <div class="checkout-section">
+          <h2 class="checkout-section-title">Promo Code</h2>
+          <div class="promo-row">
+            <input id="promo-input" class="form-input" type="text"
+              placeholder="ENTER CODE" style="text-transform:uppercase;letter-spacing:.14em;"
+              value="${storedPromo ? storedPromo.code : ''}">
+            <button id="promo-apply-btn" class="btn btn-ghost" style="white-space:nowrap;">APPLY</button>
+          </div>
+          <div id="promo-feedback" class="promo-feedback" style="display:none;"></div>
+          ${storedPromo ? `<div class="promo-feedback promo-feedback--ok" style="margin-top:6px;">✓ ${storedPromo.label} applied</div>` : ''}
+        </div>
+
+        <!-- COD badge -->
+        <div class="cod-badge">
+          <svg fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7">
+            <path stroke-linecap="round" stroke-linejoin="round"
+              d="M17 9V7a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2m2 4h10a2 2 0 002-2v-6a2 2 0 00-2-2H9a2 2 0 00-2 2v6a2 2 0 002 2zm7-5a2 2 0 11-4 0 2 2 0 014 0z"/>
+          </svg>
+          <span data-i18n="checkout.cod_note"></span>
+        </div>
+
+        <button id="place-order-btn" class="btn btn-primary btn-full btn-lg" style="margin-top:20px;">
+          <span data-i18n="checkout.place_order"></span>
+        </button>
+      </div>
+
+      <!-- ORDER SUMMARY -->
+      <div class="checkout-summary">
+        <div class="checkout-summary__title" data-i18n="checkout.order_summary"></div>
+
+        ${items.map(item => `
+          <div class="checkout-summary__item">
+            <div class="checkout-summary__item-img">
+              <img src="${item.image||''}" alt="${item.name}" loading="lazy">
+            </div>
+            <div style="flex:1;min-width:0;">
+              <div class="checkout-summary__item-name">${item.name}</div>
+              <div class="checkout-summary__item-meta">
+                ${item.color ? item.color + ' · ' : ''}${t('cart.size')}: ${item.size} · ×${item.qty}
+              </div>
+            </div>
+            <div class="checkout-summary__item-price">
+              ${(item.price*item.qty).toLocaleString('en-EG')} ${t('misc.egp')}
+            </div>
+          </div>`).join('')}
+
+        <div class="checkout-summary__totals">
+          <div class="checkout-summary__row">
+            <span data-i18n="checkout.subtotal"></span>
+            <span>${subtotal.toLocaleString('en-EG')} ${t('misc.egp')}</span>
+          </div>
+          <div class="checkout-summary__row" id="row-delivery">
+            <span data-i18n="checkout.delivery_fee"></span>
+            <span id="summary-delivery">— ${t('misc.egp')}</span>
+          </div>
+          <div class="checkout-summary__row" id="row-promo" style="display:none;color:rgba(160,200,255,0.85);">
+            <span id="promo-label-el">—</span>
+            <span id="summary-discount">—</span>
+          </div>
+          <div class="checkout-summary__row total">
+            <span data-i18n="cart.total"></span>
+            <span id="summary-total">${subtotal.toLocaleString('en-EG')} ${t('misc.egp')}</span>
+          </div>
+        </div>
+      </div>
+
+    </div>`;
+
+  buildGovSelect(document.getElementById('f-gov'));
+  applyLang();
+
+  // Recalculate totals display
+  function recalc() {
+    const gov = document.getElementById('f-gov').value;
+    const g   = CONFIG.DELIVERY[gov];
+    deliveryFee = g ? g.fee : 0;
+
+    const calc     = Promo.calculate(Cart.get(), subtotal, deliveryFee);
+    discountAmount = calc.discountAmount;
+    freeDelivery   = calc.freeDelivery;
+
+    const effDelivery = freeDelivery ? 0 : deliveryFee;
+    const total       = Math.max(0, subtotal + effDelivery - (freeDelivery ? 0 : discountAmount));
+
+    // Delivery row
+    document.getElementById('summary-delivery').textContent =
+      freeDelivery ? 'FREE'
+      : (g ? g.fee.toLocaleString('en-EG') : '—') + ' ' + t('misc.egp');
+
+    // Promo row
+    const promo = Promo.get();
+    const promoRow = document.getElementById('row-promo');
+    if (promo && (discountAmount > 0 || freeDelivery)) {
+      promoRow.style.display = 'flex';
+      const saving = freeDelivery ? deliveryFee : discountAmount;
+      document.getElementById('promo-label-el').textContent = promo.code + ' (' + promo.label + ')';
+      document.getElementById('summary-discount').textContent = '−' + saving.toLocaleString('en-EG') + ' ' + t('misc.egp');
+    } else {
+      promoRow.style.display = 'none';
+    }
+
+    document.getElementById('summary-total').textContent =
+      total.toLocaleString('en-EG') + ' ' + t('misc.egp');
+  }
+
+  document.getElementById('f-gov').addEventListener('change', recalc);
+
+  // If promo already stored, recalc immediately
+  if (storedPromo) recalc();
+
+  // Promo apply
+  const applyBtn    = document.getElementById('promo-apply-btn');
+  const promoInput  = document.getElementById('promo-input');
+  const promoFb     = document.getElementById('promo-feedback');
+
+  async function applyPromo() {
+    const code = promoInput.value.trim();
+    if (!code || promoValidating) return;
+    promoValidating = true;
+    applyBtn.disabled = true;
+    applyBtn.textContent = '...';
+
+    const result = await Promo.validate(code, Cart.get());
+
+    applyBtn.disabled = false;
+    applyBtn.textContent = 'APPLY';
+    promoValidating = false;
+
+    promoFb.style.display = 'block';
+    if (result.valid) {
+      promoFb.className   = 'promo-feedback promo-feedback--ok';
+      promoFb.textContent = '✓ ' + result.label + ' applied';
+      recalc();
+    } else {
+      promoFb.className   = 'promo-feedback promo-feedback--err';
+      promoFb.textContent = '✗ ' + (result.message || 'Invalid code');
+      Promo.clear();
+      recalc();
+    }
+  }
+
+  applyBtn.addEventListener('click', applyPromo);
+  promoInput.addEventListener('keydown', e => { if (e.key === 'Enter') applyPromo(); });
+  promoInput.addEventListener('input',   () => { promoInput.value = promoInput.value.toUpperCase(); });
+
+  // Place order
+  document.getElementById('place-order-btn').addEventListener('click', async () => {
+    const name    = document.getElementById('f-name').value.trim();
+    const phone   = document.getElementById('f-phone').value.trim();
+    const address = document.getElementById('f-address').value.trim();
+    const city    = document.getElementById('f-city').value.trim();
+    const gov     = document.getElementById('f-gov').value;
+
+    // Validate fields
+    let valid = true;
+    ['f-name','f-phone','f-address','f-city'].forEach(id => {
+      const el = document.getElementById(id);
+      const ok = el.value.trim().length > 0;
+      el.classList.toggle('error', !ok);
+      if (!ok) valid = false;
+    });
+    document.getElementById('f-gov').classList.toggle('error', !gov);
+    if (!gov) valid = false;
+    if (!valid) { showToast(t('errors.fill_all')); return; }
+
+    const btn  = document.getElementById('place-order-btn');
+    const span = btn.querySelector('[data-i18n]');
+    btn.disabled   = true;
+    span.removeAttribute('data-i18n');
+    span.textContent = t('checkout.processing');
+
+    const promo       = Promo.get();
+    const calc        = Promo.calculate(Cart.get(), subtotal, deliveryFee);
+    const effDelivery = calc.freeDelivery ? 0 : deliveryFee;
+    const discount    = calc.freeDelivery ? deliveryFee : calc.discountAmount;
+    const total       = Math.max(0, subtotal + effDelivery - (calc.freeDelivery ? 0 : discount));
+    const orderId     = genOrderId();
+
+    const payload = {
+      type: 'order', orderId, name, phone, address, city,
+      governorate:    CONFIG.DELIVERY[gov]?.label_en || gov,
+      deliveryFee:    effDelivery,
+      subtotal,
+      discountAmount: discount,
+      promoCode:      promo?.code || '',
+      total,
+      items:          Cart.get(),
+      timestamp:      new Date().toISOString(),
+      lang:           getLang(),
+    };
+
+    try {
+      const res = await API.submitOrder(payload);
+      if (res.success !== false) {
+        Cart.clear();
+        Promo.clear();
+        localStorage.setItem('zwei_last_order', JSON.stringify({
+          orderId: res.orderId || orderId,
+          items: payload.items, subtotal,
+          deliveryFee: effDelivery, discountAmount: discount,
+          promoCode: promo?.code || '', total, name,
+        }));
+        location.href = 'thanks.html';
+      } else {
+        throw new Error(res.message || 'Order failed');
+      }
+    } catch(e) {
+      console.error('Order error:', e);
+      showToast('Order failed — please try again.');
+      btn.disabled = false;
+      span.setAttribute('data-i18n', 'checkout.place_order');
+      span.textContent = t('checkout.place_order');
+    }
+  });
+});
+</script>
+</body>
+</html>
